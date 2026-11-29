@@ -46,6 +46,18 @@ window.game.three = function() {
 
 			// Define default WebGL renderer
 			_three.renderer = new THREE.WebGLRenderer({ antialias: true });
+			if (typeof _three.renderer.setPixelRatio === "function") {
+				_three.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+			}
+
+			_three.contextLostHandler = function(event) {
+				event.preventDefault();
+			};
+			_three.contextRestoredHandler = function() {
+				_three.onWindowResize();
+			};
+			_three.renderer.domElement.addEventListener("webglcontextlost", _three.contextLostHandler, false);
+			_three.renderer.domElement.addEventListener("webglcontextrestored", _three.contextRestoredHandler, false);
 
 			// Set the background color (HTML background will be used if this option is omitted)
 			if (options && typeof options.rendererClearColor === "number") {
@@ -60,7 +72,22 @@ window.game.three = function() {
 			_three.domContainer.appendChild(_three.renderer.domElement);
 		},
 		destroy: function() {
+			window.removeEventListener("resize", _three.onWindowResize, false);
 
+			if (_three.renderer && _three.renderer.domElement) {
+				if (_three.contextLostHandler) {
+					_three.renderer.domElement.removeEventListener("webglcontextlost", _three.contextLostHandler, false);
+				}
+				if (_three.contextRestoredHandler) {
+					_three.renderer.domElement.removeEventListener("webglcontextrestored", _three.contextRestoredHandler, false);
+				}
+				if (_three.renderer.domElement.parentNode) {
+					_three.renderer.domElement.parentNode.removeChild(_three.renderer.domElement);
+				}
+				if (typeof _three.renderer.dispose === "function") {
+					_three.renderer.dispose();
+				}
+			}
 		},
 		setup: function () {
 			// Setup main scene
@@ -77,9 +104,16 @@ window.game.three = function() {
 		},
 		onWindowResize: function() {
 			// Keep screen size when window resizes
-			_three.camera.aspect = (window.innerWidth - _three.cameraSizeConstraint.width) / (window.innerHeight - _three.cameraSizeConstraint.height);
+			var width = window.innerWidth - _three.cameraSizeConstraint.width;
+			var height = Math.max(1, window.innerHeight - _three.cameraSizeConstraint.height);
+
+			_three.camera.aspect = width / height;
 			_three.camera.updateProjectionMatrix();
-			_three.renderer.setSize((window.innerWidth - _three.cameraSizeConstraint.width), (window.innerHeight - _three.cameraSizeConstraint.height));
+
+			if (typeof _three.renderer.setPixelRatio === "function") {
+				_three.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+			}
+			_three.renderer.setSize(width, height);
 		},
 		createModel: function(jsonData, scale, materials, isGeometry) {
 			// Variables for JSONLoader and imported model data
