@@ -27,14 +27,24 @@ window.game.events = function() {
 
 			// Methods
 			onKeyDown: function(event) {
-				// Set the pressed state for a key
-				_events.keyboard.pressed[_events.keyboard.keyCodes[event.keyCode]] = true;
+				// Set the pressed state for a key if registered
+				var key = _events.keyboard.keyCodes[event.keyCode];
+				if (key) {
+					_events.keyboard.pressed[key] = true;
+				}
 				// Fire common onKeyDown event which can be set from outside
 				_events.onKeyDown();
 			},
 			onKeyUp: function(event) {
-				// Unset the pressed state for a key
-				_events.keyboard.pressed[_events.keyboard.keyCodes[event.keyCode]] = false;
+				// Unset the pressed state for a key if registered
+				var key = _events.keyboard.keyCodes[event.keyCode];
+				if (key) {
+					_events.keyboard.pressed[key] = false;
+				}
+			},
+			onBlur: function() {
+				// Clear all active keys when window loses focus (e.g. alt-tab)
+				_events.keyboard.pressed = {};
 			}
 		},
 
@@ -43,6 +53,14 @@ window.game.events = function() {
 			// Add the listeners
 			document.addEventListener("keydown", _events.keyboard.onKeyDown, false);
 			document.addEventListener("keyup", _events.keyboard.onKeyUp, false);
+			window.addEventListener("blur", _events.keyboard.onBlur, false);
+		},
+		destroy: function() {
+			// Remove the listeners
+			document.removeEventListener("keydown", _events.keyboard.onKeyDown, false);
+			document.removeEventListener("keyup", _events.keyboard.onKeyUp, false);
+			window.removeEventListener("blur", _events.keyboard.onBlur, false);
+			_events.keyboard.pressed = {};
 		},
 		onKeyDown: function() {
 			// No specific actions by default

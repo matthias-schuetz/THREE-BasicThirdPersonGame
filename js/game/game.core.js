@@ -255,12 +255,11 @@ window.game.core = function () {
 
 			_game.loop();
 		},
-		destroy: function() {
+		reset: function() {
 			window.cancelAnimationFrame(_animationFrameLoop);
 
 			_cannon.destroy();
 			_cannon.setup();
-			_three.destroy();
 			_three.setup();
 
 			_game.player = window.game.helpers.cloneObject(_gameDefaults.player);
@@ -270,6 +269,15 @@ window.game.core = function () {
 			_game.level.create();
 
 			_game.loop();
+		},
+		destroy: function() {
+			window.cancelAnimationFrame(_animationFrameLoop);
+
+			if (_events && typeof _events.destroy === "function") {
+				_events.destroy();
+			}
+			_cannon.destroy();
+			_three.destroy();
 		},
 		loop: function() {
 			_animationFrameLoop = window.requestAnimationFrame(_game.loop);
